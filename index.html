@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trình Mô phỏng Lập kế hoạch IC 8 bước</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-primary-dark: #1a237e;
+            --color-primary-light: #5C6BC0;
+            --color-accent-green: #009688;
+            --color-accent-orange: #FF9800;
+            --color-bg-light: #f8f9fa;
+            --color-text-dark: #212529;
+            --color-text-light: #6c757d;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Oswald', sans-serif;
+            background-color: var(--color-bg-light);
+            color: var(--color-text-dark);
+        }
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--color-primary-dark);
+            font-weight: 600;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: all 0.3s ease;
+        }
+        .scenario-card {
+            border-top: 4px solid var(--color-primary-light);
+        }
+        .scenario-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            cursor: pointer;
+        }
+        .wizard-step { display: none; }
+        .wizard-step.active { display: block; }
+        
+        #scenario-selection-screen, 
+        #planning-wizard-screen, 
+        #summary-screen { display: none; }
+        #scenario-selection-screen.active { display: block; }
+        #planning-wizard-screen.active { display: block; }
+        #summary-screen.active { display: block; }
+
+        .progress-bar {
+            background-color: #e0e0e0;
+            border-radius: 0.25rem;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            background-color: var(--color-accent-green);
+            height: 10px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+            letter-spacing: 0.05em;
+        }
+        .btn-primary {
+            background-color: var(--color-primary-light);
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: var(--color-primary-dark);
+        }
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: var(--color-text-dark);
+        }
+        .btn-secondary:hover {
+            background-color: #cbd5e1;
+        }
+        .btn:disabled {
+            background-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+        .form-label {
+            font-size: 1.125rem;
+            font-weight: 500;
+            color: var(--color-text-dark);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.375rem;
+            transition: border-color 0.2s;
+        }
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--color-primary-light);
+            box-shadow: 0 0 0 2px rgba(92, 107, 192, 0.2);
+        }
+        .expert-analysis {
+            display: none;
+            border-left: 4px solid var(--color-accent-green);
+            background-color: #f0fdfa;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            border-radius: 0.25rem;
+        }
+        .expert-analysis.active {
+            display: block;
+        }
+        .summary-block {
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-5xl">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold uppercase tracking-wider">Trình Mô phỏng Lập kế hoạch IC</h1>
+            <p class="text-lg text-gray-600 mt-2">Biến lý thuyết 8 bước thành kế hoạch thực chiến</p>
+        </header>
+
+        <!-- =================================================================== -->
+        <!-- MÀN HÌNH 1: CHỌN BỐI CẢNH -->
+        <!-- =================================================================== -->
+        <section id="scenario-selection-screen" class="active">
+            <h2 class="text-3xl text-center mb-6">Bước 1: Chọn một Thử thách</h2>
+            <p class="text-center text-lg text-gray-700 mb-8">Bạn là Trưởng phòng Truyền thông Nội bộ. Hãy chọn một bối cảnh dưới đây để bắt đầu xây dựng kế hoạch.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Kịch bản 1 -->
+                <div class="scenario-card card p-6" data-scenario="vinagroup">
+                    <h3 class="text-2xl mb-3">Sáp nhập VinaGroup</h3>
+                    <p class="text-gray-700"><strong>Công ty:</strong> VinaGroup (Tập đoàn 2000 người) vừa sáp nhập một startup công nghệ 200 người.<br>
+                    <strong>Vấn đề:</strong> Văn hóa xung đột, tin đồn "ông lớn nuốt cá bé", nhân tài startup hoang mang và bắt đầu nghỉ việc.
+                    <strong class="text-red-600 block mt-2">Mục tiêu của bạn:</strong> Xây dựng văn hóa "One VinaGroup", giữ chân nhân tài, và ổn định tinh thần.</p>
+                </div>
+                
+                <!-- Kịch bản 2 - MỚI -->
+                <div class="scenario-card card p-6" data-scenario="techx">
+                    <h3 class="text-2xl mb-3">Chính sách Hybrid Work (TechX)</h3>
+                    <p class="text-gray-700"><strong>Công ty:</strong> TechX (Công ty 1000 người) đang triển khai chính sách "Làm việc linh hoạt" mới (3 ngày VP, 2 ngày WFH).<br>
+                    <strong>Vấn đề:</strong> Quản lý cấp trung muốn nhân viên lên VP 100%. Khối Kỹ sư dọa nghỉ việc vì muốn WFH 100%. Có sự mâu thuẫn lớn.<br>
+                    <strong class="text-red-600 block mt-2">Mục tiêu của bạn:</strong> Thuyết phục cả 2 nhóm về lợi ích của chính sách, đảm bảo sự công bằng và duy trì hiệu suất.</p>
+                </div>
+
+                <!-- Kịch bản 3 -->
+                <div class="scenario-card card p-6" data-scenario="befast">
+                    <h3 class="text-2xl mb-3">Khủng hoảng BeFast</h3>
+                    <p class="text-gray-700"><strong>Công ty:</strong> BeFast (Công ty giao vận 1500 người, bao gồm tài xế và nhân viên văn phòng).<br>
+                    <strong>Vấn đề:</strong> Tin đồn về việc cắt giảm 20% nhân sự đang lan truyền. Đối thủ cạnh tranh đang tích cực lôi kéo nhân tài. Lãnh đạo im lặng. Tinh thần làm việc chạm đáy.<br>
+                    <strong class="text-red-600 block mt-2">Mục tiêu của bạn:</strong> Dập tắt tin đồn, khôi phục lòng tin, và truyền tải thông điệp rõ ràng từ ban lãnh đạo.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- MÀN HÌNH 2: TRÌNH LẬP KẾ HOẠCH (WIZARD) -->
+        <!-- =================================================================== -->
+        <section id="planning-wizard-screen">
+            <!-- Header của Wizard -->
+            <div class="card p-6 mb-8">
+                <h2 class="text-3xl mb-4">Đang lập kế hoạch cho: <span id="chosen-scenario-title" class="text-blue-600"></span></h2>
+                <p class="text-lg mb-2">Tiến độ 8 bước:</p>
+                <div class="progress-bar">
+                    <div id="progress-bar-fill" class="progress-bar-fill"></div>
+                </div>
+            </div>
+
+            <!-- NỘI DUNG CÁC BƯỚC -->
+            <form id="wizard-form">
+                <!-- Bước 1: Đánh giá -->
+                <div id="step-1" class="wizard-step card p-8">
+                    <h3 class="text-3xl font-bold mb-4">Bước 1: Đánh giá - Kiểm toán hiện trạng</h3>
+                    <p class="text-gray-700 mb-6">Hãy là một "thám tử". Dựa trên bối cảnh đã chọn, bạn sẽ bắt đầu kiểm toán những gì? Hãy liệt kê 3 hành động kiểm toán quan trọng nhất.</p>
+                    <div class="form-group">
+                        <label for="step1-input" class="form-label">3 Hành động kiểm toán chính:</label>
+                        <textarea id="step1-input" rows="5" class="form-textarea" placeholder="Ví dụ: 1. Khảo sát nhanh (pulse survey) về văn hóa. 2. Phỏng vấn sâu các quản lý cấp trung..."></textarea>
+                    </div>
+
+                    <!-- Phân tích chuyên gia (Nội dung động) -->
+                    <div class="expert-analysis" data-step="1" data-scenario="vinagroup">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: VinaGroup - Sáp nhập)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Rất tốt! Khi sáp nhập, vấn đề không phải là kênh, mà là <strong class="text-accent-orange">cảm xúc và sự tin tưởng</strong>. Hành động của bạn cần tập trung vào việc "bắt mạch" văn hóa.</p>
+                        <p><strong>Ví dụ về hành động kiểm toán TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Khảo sát văn hóa (Culture Survey):</strong> Gửi cho cả 2 nhóm (VinaGroup và Startup) với các câu hỏi như: "Điều gì bạn tự hào nhất về công ty cũ?", "Điều gì khiến bạn lo lắng nhất về công ty mới?".</li>
+                            <li><strong>Phỏng vấn các "Thủ lĩnh" (Influencer Interview):</strong> Phỏng vấn sâu các quản lý và nhân viên có ảnh hưởng từ 2 phía để hiểu rõ gốc rễ vấn đề.</li>
+                            <li><strong>Phân tích dữ liệu nhân sự (HR Data Analysis):</strong> Xem dữ liệu "cứng" từ HR: Tỷ lệ nghỉ việc của nhóm startup trong 3 tháng qua là bao nhiêu?</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="1" data-scenario="techx">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: TechX - Hybrid Work)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Vấn đề ở đây là sự <strong class="text-accent-orange">mất cân bằng về nhận thức</strong>. Bạn cần dữ liệu để hiểu "tại sao" hai nhóm lại phản đối.</p>
+                        <p><strong>Ví dụ về hành động kiểm toán TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Khảo sát tâm lý (Sentiment Survey):</strong> Khảo sát 2 nhóm chính (Quản lý, Kỹ sư) với câu hỏi: "Mối lo lớn nhất của bạn khi làm hybrid là gì?", "Bạn định nghĩa 'hiệu suất' khi WFH là gì?".</li>
+                            <li><strong>Họp nhóm tập trung (Focus Group):</strong> Tổ chức 2 cuộc họp riêng biệt: 1 với quản lý, 1 với kỹ sư. Hãy để họ nói lý do thật sự đằng sau sự phản đối.</li>
+                            <li><strong>Kiểm toán kênh (Channel Audit):</strong> Nhân viên đang bàn tán về việc này ở đâu? Kênh Slack? Họp team? Bạn cần biết kênh nào đang "nóng" nhất.</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="1" data-scenario="befast">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: BeFast - Khủng hoảng)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Đây là "chữa cháy". Ưu tiên 1 là <strong class="text-accent-orange">tốc độ và sự thấu cảm</strong>. Bạn cần biết tin đồn đang lan nhanh đến đâu và mức độ nghiêm trọng.</p>
+                        <p><strong>Ví dụ về hành động kiểm toán TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Theo dõi tin đồn (Rumor Tracking):</strong> Rà soát ngay các kênh (Slack, Zalo,...) xem tin đồn chính xác là gì, đang lan ở đâu, ai là người có ảnh hưởng đang lan truyền nó?</li>
+                            <li><strong>Khảo sát nhanh "Lòng tin" (Trust Pulse Survey):</strong> Gửi 1 câu hỏi duy nhất: "Bạn đánh giá mức độ tin tưởng vào thông tin chính thức từ công ty hiện tại là bao nhiêu (1-5)?".</li>
+                            <li><strong>Họp khẩn với Quản lý cấp trung:</strong> Họ là tai mắt của bạn. Họp nhanh 30 phút để hỏi "Team của anh/chị đang nói gì? Họ lo lắng nhất điều gì?".</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bước 2: Mục tiêu -->
+                <div id="step-2" class="wizard-step card p-8">
+                    <h3 class="text-3xl font-bold mb-4">Bước 2: Mục tiêu - Đặt mục tiêu SMART</h3>
+                    <p class="text-gray-700 mb-6">Dựa trên vấn đề, hãy viết 1 mục tiêu SMART (Cụ thể, Đo lường được, Khả thi, Liên quan, Có thời hạn) quan trọng nhất cho kế hoạch này.</p>
+                    <div class="form-group">
+                        <label for="step2-input" class="form-label">Mục tiêu SMART của bạn:</label>
+                        <textarea id="step2-input" rows="4" class="form-textarea" placeholder="Ví dụ: Đạt được 80% nhân viên startup trả lời 'tích cực' cho câu hỏi 'Tôi thấy tương lai của mình tại VinaGroup' trong khảo sát quý tới (3 tháng nữa)..."></textarea>
+                    </div>
+
+                    <!-- Phân tích chuyên gia (Nội dung động) -->
+                    <div class="expert-analysis" data-step="2" data-scenario="vinagroup">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: VinaGroup - Sáp nhập)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Mục tiêu của bạn cần phải gắn liền với "giữ chân nhân tài" và "hòa nhập văn hóa". Tránh các mục tiêu mơ hồ như "cải thiện truyền thông".</p>
+                        <p><strong>Ví dụ về mục tiêu SMART TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>(S)</strong> Giảm tỷ lệ nghỉ việc tự nguyện của nhóm nhân viên startup.</li>
+                            <li><strong>(M)</strong> Từ 15%/tháng xuống còn dưới 3%/tháng (ngang bằng mức trung bình của tập đoàn).</li>
+                            <li><strong>(A)</strong> Khả thi, nếu chúng ta giải quyết được các vấn đề cốt lõi về sự an toàn và tầm nhìn.</li>
+                            <li><strong>(R)</strong> Liên quan trực tiếp đến việc bảo toàn giá trị của thương vụ sáp nhập (giữ lại nhân tài).</li>
+                            <li><strong>(T)</strong> Trong vòng 4 tháng tới.</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="2" data-scenario="techx">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: TechX - Hybrid Work)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Mục tiêu của bạn phải cân bằng giữa "sự chấp nhận" và "hiệu suất". Nó phải giải quyết được mâu thuẫn giữa 2 nhóm.</p>
+                        <p><strong>Ví dụ về mục tiêu SMART TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>(S)</strong> Đạt được sự hiểu và chấp nhận chính sách Hybrid Work mới.</li>
+                            <li><strong>(M)</strong> 80% Quản lý và 70% Kỹ sư trả lời "Tích cực/Đồng ý" với câu hỏi "Tôi hiểu lý do và lợi ích của chính sách hybrid" trong khảo sát.</li>
+                            <li><strong>(A)</strong> Khả thi nếu chúng ta truyền thông đúng WIIFM cho từng nhóm.</li>
+                            <li><strong>(R)</strong> Liên quan đến mục tiêu kinh doanh là "duy trì hiệu suất" và "giữ chân nhân tài".</li>
+                            <li><strong>(T)</strong> Trong vòng 2 tháng kể từ khi triển khai.</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="2" data-scenario="befast">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: BeFast - Khủng hoảng)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Mục tiêu trong khủng hoảng phải là <strong class="text-accent-orange">phục hồi lòng tin và sự ổn định</strong>, và phải rất nhanh.</p>
+                        <p><strong>Ví dụ về mục tiêu SMART TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>(S)</strong> Khôi phục lòng tin của nhân viên vào thông tin chính thức từ Ban Lãnh đạo.</li>
+                            <li><strong>(M)</strong> Tăng điểm số "Lòng tin vào Lãnh đạo" từ 2.0/5 (theo khảo sát nhanh) lên 3.5/5.</li>
+                            <li><strong>(A)</strong> Khả thi nếu Ban Lãnh đạo chịu xuất hiện và minh bạch.</li>
+                            <li><strong>(R)</strong> Liên quan trực tiếp đến việc "giữ chân nhân tài" và "ổn định tinh thần làm việc".</li>
+                            <li><strong>(T)</strong> Trong vòng 2 tuần tới.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bước 3: Khán giả -->
+                <div id="step-3" class="wizard-step card p-8">
+                    <h3 class="text-3xl font-bold mb-4">Bước 3: Khán giả - Phân khúc, thấu hiểu</h3>
+                    <p class="text-gray-700 mb-6">Không có "nhân viên nói chung". Hãy xác định 2 nhóm khán giả quan trọng nhất và trả lời câu hỏi "WIIFM - What's In It For Me?" (Họ thực sự quan tâm điều gì?).</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="form-group">
+                            <label for="step3-audience1" class="form-label">Khán giả 1:</label>
+                            <input type="text" id="step3-audience1" class="form-input" placeholder="Ví dụ: Nhân viên Startup">
+                            <label for="step3-wiifm1" class="form-label mt-2">WIIFM của họ:</label>
+                            <textarea id="step3-wiifm1" rows="3" class="form-textarea" placeholder="Ví dụ: Sự nghiệp của tôi có an toàn không? Văn hóa 'tự do' của tôi có bị bóp nghẹt?"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="step3-audience2" class="form-label">Khán giả 2:</label>
+                            <input type="text" id="step3-audience2" class="form-input" placeholder="Ví dụ: Quản lý cấp trung VinaGroup">
+                            <label for="step3-wiifm2" class="form-label mt-2">WIIFM của họ:</label>
+                            <textarea id="step3-wiifm2" rows="3" class="form-textarea" placeholder="Ví dụ: Tôi phải quản lý 'người mới' thế nào? Quy trình của họ khác tôi?"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Phân tích chuyên gia (Nội dung động) -->
+                    <div class="expert-analysis" data-step="3" data-scenario="vinagroup">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: VinaGroup - Sáp nhập)</h4>
+                        <p><strong>Phân tích:</strong> Tuyệt vời! Bạn đã xác định đúng 2 nhóm khán giả mấu chốt. Trong sáp nhập, việc phân khúc theo "công ty cũ" là bắt buộc.</p>
+                        <p><strong>Ví dụ về phân khúc TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Khán giả 1: Lãnh đạo cấp cao của Startup (Các Founder).</strong>
+                                <strong>WIIFM:</strong> "Di sản" của tôi có được tôn trọng không? Tôi còn quyền quyết định không? Vai trò mới của tôi là gì?</li>
+                            <li><strong>Khán giả 2: Nhân viên Kỹ thuật Startup.</strong>
+                                <strong>WIIFM:</strong> Tôi có phải theo các quy trình rườm rà của VinaGroup không? Lương thưởng của tôi thay đổi thế nào?</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="3" data-scenario="techx">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: TechX - Hybrid Work)</h4>
+                        <p><strong>Phân tích:</strong> Đây là mấu chốt! Bạn phải xác định đúng 2 nhóm đang <strong class="text-accent-orange">mâu thuẫn</strong>. Thông điệp của bạn không thể giống nhau cho cả hai.</p>
+                        <p><strong>Ví dụ về phân khúc TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Khán giả 1: Quản lý cấp trung.</strong>
+                                <strong>Nỗi sợ:</strong> "Tôi không thấy team thì sao tôi quản lý? Hiệu suất sẽ giảm."
+                                <strong>WIIFM:</strong> "Tôi có bộ công cụ/quy trình rõ ràng để quản lý hiệu suất từ xa. Team tôi vẫn đạt KPI."</li>
+                            <li><strong>Khán giả 2: Khối Kỹ sư (Developer).</strong>
+                                <strong>Nỗi sợ:</strong> "Công ty không tin tưởng tôi. Lên VP 3 ngày làm mất thời gian, giảm tập trung."
+                                <strong>WIIFM:</strong> "Sự linh hoạt của tôi vẫn được tôn trọng (2 ngày WFH). 3 ngày lên VP có mục đích rõ ràng (sáng tạo, họp team) chứ không phải để 'bị quản lý'."</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="3" data-scenario="befast">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: BeFast - Khủng hoảng)</h4>
+                        <p><strong>Phân tích:</strong> Trong khủng hoảng, có 2 nhóm bạn phải ưu tiên: nhóm <strong class="text-accent-orange">bị ảnh hưởng nhất</strong> và nhóm <strong class="text-accent-orange">có thể giúp bạn nhất</strong>.</p>
+                        <p><strong>Ví dụ về phân khúc TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Khán giả 1: Toàn bộ nhân viên (Đang hoang mang).</strong>
+                                <strong>Nỗi sợ:</strong> "Tôi có bị cắt giảm không? Công ty sắp sập à? Lãnh đạo đang giấu diếm."
+                                <strong>WIIFM:</strong> "Tôi muốn biết SỰ THẬT. Dù tốt hay xấu, hãy nói cho tôi biết."</li>
+                            <li><strong>Khán giả 2: Quản lý cấp trung (Người truyền tin).</strong>
+                                <strong>Nỗi sợ:</strong> "Team hỏi tôi mà tôi không biết gì. Tôi mất uy tín với team."
+                                <strong>WIIFM:</strong> "Hãy cho tôi thông tin chính thức và bộ Q&A để tôi có thể trấn an và dẫn dắt team của mình."</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bước 4: Thông điệp -->
+                <div id="step-4" class="wizard-step card p-8">
+                    <h3 class="text-3xl font-bold mb-4">Bước 4: Thông điệp - Xây dựng tường thuật</h3>
+                    <p class="text-gray-700 mb-6">Hãy xây dựng một "Ngôi nhà Thông điệp" (Message House) đơn giản để tạo ra một câu chuyện nhất quán. Thông điệp phải giải quyết được nỗi lo của khán giả.</p>
+                    <div class="space-y-4">
+                        <div class="form-group">
+                            <label for="step4-roof" class="form-label">MÁI NHÀ (Thông điệp bao trùm - 1 câu):</label>
+                            <input type="text" id="step4-roof" class="form-input" placeholder="Ví dụ: Cùng nhau mạnh mẽ hơn: Kết hợp sự đổi mới và quy mô.">
+                        </div>
+                        <div class="form-group">
+                            <label for="step4-pillar1" class="form-label">CỘT TRỤ 1:</label>
+                            <textarea id="step4-pillar1" rows="2" class="form-textarea" placeholder="Ví dụ: Chúng ta tôn trọng và học hỏi văn hóa của nhau."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="step4-pillar2" class="form-label">CỘT TRỤ 2:</label>
+                            <textarea id="step4-pillar2" rows="2" class="form-textarea" placeholder="Ví dụ: Đây là cơ hội lớn hơn cho sự nghiệp của TẤT CẢ các bạn."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Phân tích chuyên gia (Nội dung động) -->
+                    <div class="expert-analysis" data-step="4" data-scenario="vinagroup">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: VinaGroup - Sáp nhập)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Ngôi nhà thông điệp phải <strong class="text-accent-orange">cân bằng, truyền cảm hứng và trung thực</strong>. Nó phải nói về tương lai ("cùng nhau") và thừa nhận quá khứ ("tôn trọng").</p>
+                        <p><strong>Ví dụ về Ngôi nhà Thông điệp TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>MÁI NHÀ: "Kiến tạo tương lai: Kết hợp tinh thần startup với sức mạnh tập đoàn."</strong></li>
+                            <li><strong>CỘT TRỤ 1: Đổi mới là DNA chung.</strong> (Bằng chứng: Giữ nguyên nhóm R&D, đầu tư thêm ngân sách.)</li>
+                            <li><strong>CỘT TRỤ 2: Cơ hội lớn hơn cho mọi người.</strong> (Bằng chứng: Tiếp cận thị trường toàn cầu, học hỏi tư duy linh hoạt.)</li>
+                            <li><strong>CỘT TRỤ 3: Minh bạch và Lắng nghe.</strong> (Bằng chứng: Tổ chức Q&A hàng tuần.)</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="4" data-scenario="techx">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: TechX - Hybrid Work)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Thông điệp phải là về <strong class="text-accent-orange">"SỰ CÂN BẰNG"</strong>, không phải "mệnh lệnh". Nó phải giải quyết WIIFM của cả 2 nhóm.</p>
+                        <p><strong>Ví dụ về Ngôi nhà Thông điệp TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>MÁI NHÀ: "Linh hoạt để Tăng trưởng: Cân bằng Tốt nhất cho Hiệu suất & Văn hóa."</strong></li>
+                            <li><strong>CỘT TRỤ 1: Hiệu suất & Tự chủ.</strong> (Bằng chứng: Chúng ta tin tưởng bạn với 2 ngày WFH để làm việc tập trung sâu.)</li>
+                            <li><strong>CỘT TRỤ 2: Kết nối & Sáng tạo.</strong> (Bằng chứng: 3 ngày tại VP là để chúng ta brainstorm, đào tạo, và gắn kết.)</li>
+                            <li><strong>CỘT TRỤ 3: Công bằng & Rõ ràng.</strong> (Bằng chứng: Cung cấp playbook cho quản lý, đảm bảo mọi người được đối xử công bằng.)</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="4" data-scenario="befast">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: BeFast - Khủng hoảng)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Trong khủng hoảng, thông điệp phải <strong class="text-accent-orange">NGẮN GỌN, MINH BẠCH, và THẤU CẢM</strong>. Đừng cố nói những lời sáo rỗng.</p>
+                        <p><strong>Ví dụ về Ngôi nhà Thông điệp TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>MÁI NHÀ: "Minh bạch để Vững tin: Chúng ta cùng nhau vượt qua."</strong></li>
+                            <li><strong>CỘT TRỤ 1: Đây là Sự thật.</strong> (Bằng chứng: "Chúng tôi biết có tin đồn X. Sự thật là... [nói rõ].")</li>
+                            <li><strong>CỘT TRỤ 2: Kế hoạch của chúng ta.</strong> (Bằng chứng: "Tình hình kinh doanh [khó khăn/thử thách]. Kế hoạch của chúng ta là [tập trung vào...].")</li>
+                            <li><strong>CỘT TRỤ 3: Lãnh đạo Lắng nghe.</strong> (Bằng chứng: "CEO sẽ tổ chức Q&A trực tiếp vào sáng mai. Mọi câu hỏi sẽ được trả lời.")</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bước 5: Kênh -->
+                <div id="step-5" class="wizard-step card p-8">
+                    <h3 class="text-3xl font-bold mb-4">Bước 5: Kênh - Lựa chọn, xây ma trận</h3>
+                    <p class="text-gray-700 mb-6">Kênh chính là một phần thông điệp. Với bối cảnh sáp nhập nhạy cảm, kênh nào là quan trọng nhất để xây dựng lòng tin? (Chọn tối đa 3)</p>
+                    <div class="form-group space-y-3">
+                        <label class="flex items-center text-lg p-3 border rounded-md">
+                            <input type="checkbox" id="step5-channel-1" class="h-5 w-5 text-indigo-600 mr-3">
+                            Email toàn công ty (Từ CEO)
+                        </label>
+                        <label class="flex items-center text-lg p-3 border rounded-md">
+                            <input type="checkbox" id="step5-channel-2" class="h-5 w-5 text-indigo-600 mr-3">
+                            Kênh Slack/Teams (Tương tác nhanh)
+                        </label>
+                        <label class="flex items-center text-lg p-3 border rounded-md">
+                            <input type="checkbox" id="step5-channel-3" class="h-5 w-5 text-indigo-600 mr-3">
+                            Họp toàn thể / Q&A trực tiếp (Town Hall)
+                        </label>
+                        <label class="flex items-center text-lg p-3 border rounded-md">
+                            <input type="checkbox" id="step5-channel-4" class="h-5 w-5 text-indigo-600 mr-3">
+                            Intranet (Nguồn tài liệu chính thức)
+                        </label>
+                    </div>
+
+                    <!-- Phân tích chuyên gia (Nội dung động) -->
+                    <div class="expert-analysis" data-step="5" data-scenario="vinagroup">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: VinaGroup - Sáp nhập)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Trong sáp nhập, các kênh "ít qua chỉnh sửa" và "tương tác 2 chiều" (high-touch) là vua. Nhân viên muốn thấy mặt, nghe giọng nói.</p>
+                        <p><strong>Lựa chọn TỐT NHẤT:</strong></p>
+                        <ol class="list-decimal list-inside space-y-1 mt-2">
+                            <li><strong>Họp toàn thể / Q&A trực tiếp:</strong> Bắt buộc. CEO và Lãnh đạo Startup cùng đứng trên sân khấu.</li>
+                            <li><strong>Kênh Slack/Teams:</strong> Tạo kênh chung để cập nhật minh bạch và kênh vui vẻ để kết nối.</li>
+                            <li><strong>Email từ CEO:</strong> Dùng cho các thông báo chính thức, mang tính "cột mốc".</li>
+                        </ol>
+                    </div>
+                    <div class="expert-analysis" data-step="5" data-scenario="techx">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: TechX - Hybrid Work)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Bạn cần kênh để <strong class="text-accent-orange">"Đối thoại"</strong> (cho nhóm phản đối) và kênh để <strong class="text-accent-orange">"Lưu trữ"</strong> (làm rõ chính sách).</p>
+                        <p><strong>Lựa chọn TỐT NHẤT:</strong></p>
+                        <ol class="list-decimal list-inside space-y-1 mt-2">
+                            <li><strong>Intranet (Nguồn tài liệu chính thức):</strong> Xây một trang duy nhất chứa TẤT CẢ thông tin: Chính sách, FAQs, Playbook cho quản lý. Đây là "nguồn sự thật".</li>
+                            <li><strong>Họp Q&A (theo nhóm):</strong> Họp riêng với Quản lý, họp riêng với Kỹ sư. Không nên họp chung vì WIIFM của họ khác nhau.</li>
+                            <li><strong>Kênh Slack/Teams (#hybrid-work-questions):</strong> Kênh công khai để mọi người đặt câu hỏi và được trả lời minh bạch.</li>
+                        </ol>
+                    </div>
+                    <div class="expert-analysis" data-step="5" data-scenario="befast">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: BeFast - Khủng hoảng)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Trong khủng hoảng, kênh phải đảm bảo 3 yếu tố: <strong class="text-accent-orange">NHANH NHẤT, CHÍNH THỐNG NHẤT, và NHÂN BẢN NHẤT.</strong></p>
+                        <p><strong>Lựa chọn TỐT NHẤT:</strong></p>
+                        <ol class="list-decimal list-inside space-y-1 mt-2">
+                            <li><strong>Họp toàn thể / Q&A trực tiếp (CEO NÓI):</strong> Ưu tiên số 1. Phải là trực tiếp, phải là CEO. Nhân viên cần thấy lãnh đạo cao nhất xuất hiện và trả lời.</li>
+                            <li><strong>Email từ CEO (GỬI NGAY SAU HỌP):</strong> Tóm tắt lại thông điệp chính thức, tránh "tam sao thất bản".</li>
+                            <li><strong>Cascade qua Quản lý cấp trung:</strong> Cung cấp 1 slide và bộ Q&A cho quản lý để họ họp team ngay sau đó. Điều này trao quyền cho họ.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Bước 6: Lịch trình -->
+                <div id="step-6" class="wizard-step card p-8">
+                    <h3 class="text-3xl font-bold mb-4">Bước 6: Lịch trình - Tạo lịch biên tập</h3>
+                    <p class="text-gray-700 mb-6">Hãy chủ động, đừng "chữa cháy". Phác thảo 2 hoạt động/nội dung định kỳ mà bạn sẽ đưa vào lịch biên tập để thúc đẩy sự hòa nhập.</p>
+                    <div class="space-y-4">
+                        <div class="form-group">
+                            <label for="step6-item1" class="form-label">Nội dung định kỳ 1:</label>
+                            <input type="text" id="step6-item1" class="form-input" placeholder="Ví dụ: 'Integration Weekly' - Email/post tóm tắt tiến độ sáp nhập hàng tuần.">
+                        </div>
+                        <div class="form-group">
+                            <label for="step6-item2" class="form-label">Nội dung định kỳ 2:</label>
+                            <input type="text" id="step6-item2" class="form-input" placeholder="Ví dụ: 'Meet the Team' - Vinh danh chéo 1 nhân viên VNG và 1 nhân viên Startup.">
+                        </div>
+                    </div>
+
+                    <!-- Phân tích chuyên gia (Nội dung động) -->
+                    <div class="expert-analysis" data-step="6" data-scenario="vinagroup">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: VinaGroup - Sáp nhập)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Lịch trình của bạn phải tạo ra "nhịp đập" (rhythm) của sự hội nhập. Cân bằng giữa thông tin "cần biết" (chính sách) và "muốn biết" (con người).</p>
+                        <p><strong>Ví dụ về lịch trình TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Hàng tuần: "Weekly Integration Q&A" (Slack).</strong> Trưởng ban Sáp nhập trả lời 10 câu hỏi được vote nhiều nhất.</li>
+                            <li><strong>Hàng tuần: "Project Spotlight".</strong> Giới thiệu một dự án có sự hợp tác của cả 2 nhóm.</li>
+                            <li><strong>Hàng tháng: Họp toàn thể (Town Hall).</strong> Cập nhật tiến độ và Q&A trực tiếp.</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="6" data-scenario="techx">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: TechX - Hybrid Work)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Lịch trình của bạn phải <strong class="text-accent-orange">củng cố hành vi mới</strong>. Nó phải cho thấy lợi ích của 3 ngày tại VP và sự hiệu quả của 2 ngày WFH.</p>
+                        <p><strong>Ví dụ về lịch trình TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Hàng tuần: "Why We Gather".</strong> Thông báo mục đích của các ngày tại VP tuần tới (VD: Thứ 3: Workshop, Thứ 4: Sáng tạo...).</li>
+                            <li><strong>Hàng tháng: "Hybrid Heroes".</strong> Vinh danh một quản lý đã quản lý hybrid xuất sắc và một team đã WFH hiệu quả.</li>
+                            <li><strong>Hàng quý: "Policy Review".</strong> Khảo sát nhanh để điều chỉnh chính sách.</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="6" data-scenario="befast">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: BeFast - Khủng hoảng)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> Trong khủng hoảng, lịch trình của bạn phải <strong class="text-accent-orange">dày đặc lúc đầu, sau đó duy trì</strong>. Đừng im lặng sau thông báo đầu tiên.</p>
+                        <p><strong>Ví dụ về lịch trình TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>Hàng ngày (trong tuần đầu): "Daily Truth".</strong> Một post ngắn (từ CEO) xác nhận: "Hôm nay, tình hình vẫn như vậy. Kế hoạch đang tiến triển. Chúng tôi vẫn ở đây." -> (Giết chết tin đồn mới).</li>
+                            <li><strong>Hàng tuần (trong 1 tháng): "CEO Ask Me Anything" (30 phút).</strong> CEO trả lời trực tiếp các câu hỏi.</li>
+                            <li><strong>Hàng tuần: "Business Update".</strong> Cập nhật minh bạch về tình hình kinh doanh.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bước 7: Vai trò -->
+                <div id="step-7" class="wizard-step card p-8">
+                    <h3 class="text-3xl font-bold mb-4">Bước 7: Vai trò - Phân công trách nhiệm (RACI)</h3>
+                    <p class="text-gray-700 mb-6">Sự rõ ràng là sức mạnh. Cho nhiệm vụ "Soạn thảo và GỬI thông báo chính thức về cấu trúc phòng ban mới", ai là (A) và (R)?</p>
+                    <div class="form-group space-y-3">
+                        <p class="form-label">Ai là (A) - Accountable (Người chịu trách nhiệm cuối cùng)?</p>
+                        <label class="flex items-center"><input type="radio" name="raci-a" class="h-4 w-4 mr-2" value="IC">Trưởng phòng IC (Bạn)</label>
+                        <label class="flex items-center"><input type="radio" name="raci-a" class="h-4 w-4 mr-2" value="HRD">Giám đốc Nhân sự (HRD)</label>
+                        <label class="flex items-center"><input type="radio" name="raci-a" class="h-4 w-4 mr-2" value="CEO">CEO</label>
+                        
+                        <p class="form-label mt-4">Ai là (R) - Responsible (Người thực hiện)?</p>
+                        <label class="flex items-center"><input type="radio" name="raci-r" class="h-4 w-4 mr-2" value="IC">Trưởng phòng IC (Bạn)</label>
+                        <label class="flex items-center"><input type="radio" name="raci-r" class="h-4 w-4 mr-2" value="HRD">Giám đốc Nhân sự (HRD)</label>
+                        <label class="flex items-center"><input type="radio" name="raci-r" class="h-4 w-4 mr-2" value="Assistant">Trợ lý CEO</label>
+                    </div>
+
+                    <!-- Phân tích chuyên gia (Nội dung động) -->
+                    <div class="expert-analysis" data-step="7" data-scenario="vinagroup">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: VinaGroup - Sáp nhập)</h4>
+                        <p><strong>Nhiệm vụ: "Thông báo cấu trúc phòng ban mới"</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>(A) Accountable: Giám đốc Nhân sự (HRD).</strong> HRD là người chịu trách nhiệm cuối cùng về tính chính xác của cấu trúc tổ chức.</li>
+                            <li><strong>(R) Responsible: Trưởng phòng IC (Bạn).</strong> Bạn là người chắp bút thông báo, đảm bảo câu chữ đi đúng theo "Ngôi nhà Thông điệp".</li>
+                            <li><strong>(C) Consulted:</strong> CEO, Lãnh đạo Startup.</li>
+                            <li><strong>(I) Informed:</strong> Toàn bộ quản lý cấp trung.</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="7" data-scenario="techx">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: TechX - Hybrid Work)</h4>
+                        <p><strong>Nhiệm vụ: "Tạo tài liệu Playbook cho quản lý về cách quản lý hybrid"</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>(A) Accountable: Giám đốc Nhân sự (HRD).</strong> Đây là tài liệu về quy trình quản lý con người.</li>
+                            <li><strong>(R) Responsible: Team HRBP và IC.</strong> HRBP viết nội dung quy trình, IC thiết kế và truyền thông tài liệu.</li>
+                            <li><strong>(C) Consulted:</strong> Quản lý cấp trung (để đảm bảo tính thực tế), Khối Kỹ sư (để hiểu nỗi lo).</li>
+                            <li><strong>(I) Informed:</strong> Toàn bộ công ty.</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="7" data-scenario="befast">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: BeFast - Khủng hoảng)</h4>
+                        <p><strong>Nhiệm vụ: "Tổ chức và gửi thông báo đầu tiên (từ CEO) dập tắt tin đồn"</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>(A) Accountable: CEO.</strong> Trong khủng hoảng, người chịu trách nhiệm cuối cùng VỀ THÔNG ĐIỆP phải là CEO.</li>
+                            <li><strong>(R) Responsible: Trưởng phòng IC (Bạn).</strong> Bạn là người thực thi: chắp bút, sắp xếp hậu cần, gửi email, đăng post.</li>
+                            <li><strong>(C) Consulted:</strong> Giám đốc Pháp chế, Giám đốc Nhân sự (để đảm bảo thông tin chính xác).</li>
+                            <li><strong>(I) Informed:</strong> Toàn bộ công ty (họ là người nhận tin).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bước 8: Đo lường -->
+                <div id="step-8" class="wizard-step card p-8">
+                    <h3 class="text-3xl font-bold mb-4">Bước 8: Đo lường - Lắng nghe, điều chỉnh</h3>
+                    <p class="text-gray-700 mb-6">Làm sao bạn biết kế hoạch của mình thành công? Hãy xác định 2 KPI (Chỉ số đo lường hiệu quả) quan trọng nhất sẽ có trong báo cáo của bạn.</p>
+                    <div class="form-group">
+                        <label for="step8-input" class="form-label">2 KPI quan trọng nhất:</label>
+                        <textarea id="step8-input" rows="4" class="form-textarea" placeholder="Ví dụ: 1. Tỷ lệ nghỉ việc của nhóm startup (so với mục tiêu). 2. Điểm số câu hỏi 'Tôi hiểu rõ vai trò của mình trong tổ chức mới' trong khảo sát..."></textarea>
+                    </div>
+
+                    <!-- Phân tích chuyên gia (Nội dung động) -->
+                    <div class="expert-analysis" data-step="8" data-scenario="vinagroup">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & VíV (Bối cảnh: VinaGroup - Sáp nhập)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> KPI của bạn phải <strong class="text-accent-orange">trả lời trực tiếp</strong> cho Mục tiêu SMART (Bước 2). Bạn cần cả chỉ số "cảm tính" (cảm nhận) và "thực tế" (hành vi).</p>
+                        <p><strong>Ví dụ về bộ KPI TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>KPI 1 (Hành vi):</strong> Tỷ lệ nghỉ việc tự nguyện của nhóm Startup (Mục tiêu: giảm xuống 3%/tháng).</li>
+                            <li><strong>KPI 2 (Cảm nhận):</strong> Điểm số eNPS của nhóm Startup (Mục tiêu: tăng từ -20 lên +10).</li>
+                            <li><strong>KPI 3 (Kết quả):</strong> Số lượng dự án có sự tham gia của cả 2 nhóm.</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="8" data-scenario="techx">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: TechX - Hybrid Work)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> KPI phải đo lường cả 2 nhóm khán giả (Quản lý, Kỹ sư) và mục tiêu kinh doanh (Hiệu suất).</p>
+                        <p><strong>Ví dụ về bộ KPI TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>KPI 1 (Cảm nhận):</strong> Điểm khảo sát "Tôi hài lòng với chính sách hybrid" (Mục tiêu: >75% tích cực từ cả 2 nhóm).</li>
+                            <li><strong>KPI 2 (Hành vi):</strong> Tỷ lệ nghỉ việc của nhóm Kỹ sư (Mục tiêu: không tăng so với 6 tháng trước).</li>
+                            <li><strong>KPI 3 (Kết quả):</strong> Điểm số "Hiệu suất" của các team (do quản lý tự đánh giá - Mục tiêu: không giảm).</li>
+                        </ul>
+                    </div>
+                    <div class="expert-analysis" data-step="8" data-scenario="befast">
+                        <h4 class="text-xl font-semibold text-green-800 mb-3">Phân tích & Ví dụ (Bối cảnh: BeFast - Khủng hoảng)</h4>
+                        <p class="mb-2"><strong>Phân tích:</strong> KPI khủng hoảng phải đo lường <strong class="text-accent-orange">sự phục hồi lòng tin</strong> và <strong class="text-accent-orange">sự ổn định nhân sự</strong>.</p>
+                        <p><strong>Ví dụ về bộ KPI TỐT:</strong></p>
+                        <ul class="list-disc list-inside space-y-1 mt-2">
+                            <li><strong>KPI 1 (Cảm nhận):</strong> Điểm số "Lòng tin vào Lãnh đạo" (Mục tiêu: tăng 30 điểm sau 2 tuần).</li>
+                            <li><strong>KPI 2 (Hành vi):</strong> Tỷ lệ nghỉ việc của nhân tài chủ chốt (Mục tiêu: 0% trong 2 tháng).</li>
+                            <li><strong>KPI 3 (Đầu ra):</strong> Phân tích tin đồn trên kênh nội bộ (Mục tiêu: giảm 90% tin đồn tiêu cực/sai lệch).</li>
+                        </ul>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Navigation -->
+            <div class="flex justify-between mt-8">
+                <button id="prev-btn" class="btn btn-secondary" disabled>← Quay lại</button>
+                <button id="next-btn" class="btn btn-primary">Phân tích & Tiếp tục →</button>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- MÀN HÌNH 3: TỔNG KẾT -->
+        <!-- =================================================================== -->
+        <section id="summary-screen">
+            <div class="card p-8 md:p-12">
+                <h2 class="text-4xl text-center mb-4">Chúc mừng! Bạn đã hoàn thành Kế hoạch IC!</h2>
+                <p class="text-center text-lg text-gray-700 mb-10">Dưới đây là bản tóm tắt kế hoạch của bạn cho bối cảnh: <strong id="summary-scenario-title" class="text-blue-600"></strong></p>
+
+                <div class="summary-block">
+                    <h3 class="text-2xl font-bold mb-3">Bước 1: Đánh giá</h3>
+                    <p id="summary-step-1" class="text-gray-800 whitespace-pre-line"></p>
+                </div>
+                <div class="summary-block">
+                    <h3 class="text-2xl font-bold mb-3">Bước 2: Mục tiêu SMART</h3>
+                    <p id="summary-step-2" class="text-gray-800 whitespace-pre-line"></p>
+                </div>
+                <div class="summary-block">
+                    <h3 class="text-2xl font-bold mb-3">Bước 3: Khán giả</h3>
+                    <p id="summary-step-3" class="text-gray-800 whitespace-pre-line"></p>
+                </div>
+                <div class="summary-block">
+                    <h3 class="text-2xl font-bold mb-3">Bước 4: Thông điệp</h3>
+                    <p id="summary-step-4" class="text-gray-800 whitespace-pre-line"></p>
+                </div>
+                <div class="summary-block">
+                    <h3 class="text-2xl font-bold mb-3">Bước 5: Kênh</h3>
+                    <p id="summary-step-5" class="text-gray-800 whitespace-pre-line"></p>
+                </div>
+                <div class="summary-block">
+                    <h3 class="text-2xl font-bold mb-3">Bước 6: Lịch trình</h3>
+                    <p id="summary-step-6" class="text-gray-800 whitespace-pre-line"></p>
+                </div>
+                <div class="summary-block">
+                    <h3 class="text-2xl font-bold mb-3">Bước 7: Vai trò (RACI)</h3>
+                    <p id="summary-step-7" class="text-gray-800 whitespace-pre-line"></p>
+                </div>
+                <div class="summary-block">
+                    <h3 class="text-2xl font-bold mb-3">Bước 8: Đo lường (KPI)</h3>
+                    <p id="summary-step-8" class="text-gray-800 whitespace-pre-line"></p>
+                </div>
+
+                <div class="text-center mt-10">
+                    <button id="start-over-btn" class="btn btn-primary">Chơi lại với bối cảnh khác</button>
+                </div>
+            </div>
+        </section>
+
+        <footer class="text-center mt-12 py-6 border-t border-gray-300">
+            <p class="text-base text-gray-600">Mô phỏng dựa trên Lộ trình 8 bước</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- State Management ---
+            let currentStep = 1;
+            let selectedScenario = null; // Sẽ là { id: 'vinagroup', title: '...' }
+            let userPlan = {};
+            let analysisShown = false; // Cờ để biết phân tích đã hiện hay chưa
+
+            // --- DOM Elements ---
+            const scenarioSelectionScreen = document.getElementById('scenario-selection-screen');
+            const planningWizardScreen = document.getElementById('planning-wizard-screen');
+            const summaryScreen = document.getElementById('summary-screen');
+            
+            const scenarioCards = document.querySelectorAll('.scenario-card');
+            const wizardSteps = document.querySelectorAll('.wizard-step');
+            const expertAnalysisBlocks = document.querySelectorAll('.expert-analysis');
+            
+            const nextBtn = document.getElementById('next-btn');
+            const prevBtn = document.getElementById('prev-btn');
+            const startOverBtn = document.getElementById('start-over-btn');
+            
+            const progressBarFill = document.getElementById('progress-bar-fill');
+            const chosenScenarioTitle = document.getElementById('chosen-scenario-title');
+            const summaryScenarioTitle = document.getElementById('summary-scenario-title');
+
+            // --- Event Listeners ---
+            scenarioCards.forEach(card => {
+                card.addEventListener('click', () => selectScenario(card.dataset.scenario, card.querySelector('h3').textContent));
+            });
+
+            nextBtn.addEventListener('click', handleNextStep);
+            prevBtn.addEventListener('click', goToPrevStep);
+            startOverBtn.addEventListener('click', resetApp);
+
+            // --- Functions ---
+            function selectScenario(scenarioId, scenarioTitle) {
+                selectedScenario = { id: scenarioId, title: scenarioTitle };
+                chosenScenarioTitle.textContent = scenarioTitle;
+                summaryScenarioTitle.textContent = scenarioTitle;
+                
+                // Chuyển màn hình
+                scenarioSelectionScreen.classList.remove('active');
+                planningWizardScreen.classList.add('active');
+                
+                showStep(1);
+            }
+            
+            function showStep(stepNumber) {
+                currentStep = stepNumber;
+                analysisShown = false; // Reset cờ phân tích
+
+                // Ẩn tất cả, hiện bước hiện tại
+                wizardSteps.forEach((step, index) => {
+                    step.classList.toggle('active', (index + 1) === stepNumber);
+                });
+
+                // Ẩn tất cả phân tích
+                expertAnalysisBlocks.forEach(block => block.classList.remove('active'));
+
+                // Cập nhật progress bar
+                progressBarFill.style.width = `${((stepNumber - 1) / 8) * 100}%`;
+                
+                // Cập nhật nút
+                prevBtn.disabled = (stepNumber === 1);
+                if (stepNumber === 8) {
+                    nextBtn.textContent = 'Xem Tổng kết Kế hoạch →';
+                } else {
+                    nextBtn.textContent = 'Phân tích & Tiếp tục →';
+                }
+            }
+
+            function handleNextStep() {
+                if (!analysisShown) {
+                    // Lần click 1: Lưu data, hiện phân tích
+                    saveStepData(currentStep);
+                    showExpertAnalysis(currentStep);
+                    analysisShown = true;
+                    
+                    if (currentStep === 8) {
+                        nextBtn.textContent = 'Hoàn thành & Xem Tổng kết →';
+                    } else {
+                        nextBtn.textContent = `Tiếp tục Bước ${currentStep + 1} →`;
+                    }
+                } else {
+                    // Lần click 2: Chuyển bước
+                    if (currentStep < 8) {
+                        currentStep++;
+                        showStep(currentStep);
+                    } else {
+                        // Hoàn thành bước 8, đi đến tổng kết
+                        progressBarFill.style.width = '100%';
+                        showSummaryPage();
+                    }
+                }
+            }
+
+            function goToPrevStep() {
+                if (currentStep > 1) {
+                    currentStep--;
+                    showStep(currentStep);
+                }
+            }
+            
+            function showExpertAnalysis(stepNumber) {
+                // Ẩn tất cả phân tích (để phòng trường hợp)
+                expertAnalysisBlocks.forEach(block => block.classList.remove('active'));
+                
+                // Tìm đúng khối phân tích dựa trên data-step VÀ data-scenario
+                const analysisBlock = document.querySelector(`.expert-analysis[data-step="${stepNumber}"][data-scenario="${selectedScenario.id}"]`);
+                if (analysisBlock) {
+                    analysisBlock.classList.add('active');
+                }
+            }
+
+            function saveStepData(stepNumber) {
+                switch(stepNumber) {
+                    case 1:
+                        userPlan.step1 = document.getElementById('step1-input').value;
+                        break;
+                    case 2:
+                        userPlan.step2 = document.getElementById('step2-input').value;
+                        break;
+                    case 3:
+                        userPlan.step3 = `Khán giả 1: ${document.getElementById('step3-audience1').value}\nWIIFM: ${document.getElementById('step3-wiifm1').value}\n\nKhán giả 2: ${document.getElementById('step3-audience2').value}\nWIIFM: ${document.getElementById('step3-wiifm2').value}`;
+                        break;
+                    case 4:
+                        userPlan.step4 = `Mái nhà: ${document.getElementById('step4-roof').value}\nCột trụ 1: ${document.getElementById('step4-pillar1').value}\nCột trụ 2: ${document.getElementById('step4-pillar2').value}`;
+                        break;
+                    case 5:
+                        let channels = [];
+                        if (document.getElementById('step5-channel-1').checked) channels.push('Email toàn công ty (Từ CEO)');
+                        if (document.getElementById('step5-channel-2').checked) channels.push('Kênh Slack/Teams');
+                        if (document.getElementById('step5-channel-3').checked) channels.push('Họp toàn thể / Q&A trực tiếp');
+                        if (document.getElementById('step5-channel-4').checked) channels.push('Intranet');
+                        userPlan.step5 = channels.join('\n');
+                        break;
+                    case 6:
+                        userPlan.step6 = `Nội dung 1: ${document.getElementById('step6-item1').value}\nNội dung 2: ${document.getElementById('step6-item2').value}`;
+                        break;
+                    case 7:
+                        const raciA = document.querySelector('input[name="raci-a"]:checked');
+                        const raciR = document.querySelector('input[name="raci-r"]:checked');
+                        userPlan.step7 = `(A) Accountable: ${raciA ? raciA.parentElement.textContent.trim() : 'Chưa chọn'}\n(R) Responsible: ${raciR ? raciR.parentElement.textContent.trim() : 'Chưa chọn'}`;
+                        break;
+                    case 8:
+                        userPlan.step8 = document.getElementById('step8-input').value;
+                        break;
+                }
+            }
+            
+            function showSummaryPage() {
+                // Điền dữ liệu vào trang tổng kết
+                document.getElementById('summary-step-1').textContent = userPlan.step1 || '(Chưa nhập)';
+                document.getElementById('summary-step-2').textContent = userPlan.step2 || '(Chưa nhập)';
+                document.getElementById('summary-step-3').textContent = userPlan.step3 || '(Chưa nhập)';
+                document.getElementById('summary-step-4').textContent = userPlan.step4 || '(Chưa nhập)';
+                document.getElementById('summary-step-5').textContent = userPlan.step5 || '(Chưa nhập)';
+                document.getElementById('summary-step-6').textContent = userPlan.step6 || '(Chưa nhập)';
+                document.getElementById('summary-step-7').textContent = userPlan.step7 || '(Chưa nhập)';
+                document.getElementById('summary-step-8').textContent = userPlan.step8 || '(Chưa nhập)';
+                
+                // Chuyển màn hình
+                planningWizardScreen.classList.remove('active');
+                summaryScreen.classList.add('active');
+            }
+            
+            function resetApp() {
+                // Reset state
+                currentStep = 1;
+                selectedScenario = null;
+                userPlan = {};
+                analysisShown = false;
+                
+                // Clear inputs
+                document.getElementById('wizard-form').reset();
+                
+                // Chuyển màn hình
+                summaryScreen.classList.remove('active');
+                planningWizardScreen.classList.remove('active');
+                scenarioSelectionScreen.classList.add('active');
+                
+                // Reset progress bar
+                progressBarFill.style.width = '0%';
+            }
+
+            // Khởi động ứng dụng
+            scenarioSelectionScreen.classList.add('active');
+        });
+    </script>
+</body>
+</html>
+
